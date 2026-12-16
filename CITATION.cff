@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Якщо ви використовуєте цей код, будь ласка, посилайтеся на нього."
+title: "Метод та програмний засіб автоматизованої діагностики польотних логів БПЛА на базі ArduPilot"
+authors:
+  - family-names: "Ангелов"
+    given-names: "Юрій"
+type: software
+license: MIT
+version: "1.1"
+date-released: "2026-12-17"

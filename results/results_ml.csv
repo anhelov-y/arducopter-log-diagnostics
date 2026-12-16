@@ -1,0 +1,71 @@
+﻿part;file;type;t_f;t_c;t_d;tau;outcome
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 05-49-12 (No Failure).bin;No Failure;;;;;TN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 06-25-08 (RC Failure).bin;RC;191.467;191.962;238.719;47.253;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 06-46-30 (GPS Failure).bin;GPS;266.984;275.192;267.504;0.520;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 17-02-53 (Accelerometer Failure).bin;Accelerometer;161.771;180.669;162.511;0.740;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 18-11-42 (Gyro Failure).bin;Gyro;175.134;189.399;175.829;0.695;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 18-26-44 (Compass Failure).bin;Compass;277.840;;279.297;1.457;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 18-37-31 (Barometer Failure).bin;Barometer;241.339;;241.417;0.077;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 20-33-38 (No Failure).bin;No Failure;;;;;TN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 20-43-46 (RC Failure).bin;RC;880.112;880.602;881.707;1.595;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 20-51-21 (GPS Failure).bin;GPS;1353.858;1361.957;1354.053;0.195;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 22-42-02 (Accelerometer Failure).bin;Accelerometer;197.767;218.895;198.187;0.420;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 22-52-16 (Gyro Failure).bin;Gyro;172.187;189.299;172.340;0.153;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 23-02-26 (Compass Failure).bin;Compass;171.651;;179.806;8.155;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-26 23-12-59 (Barometer Failure).bin;Barometer;832.768;;833.309;0.540;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 17-30-52 (No Failure).bin;No Failure;;;546.923;;FP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 17-47-08 (RC Failure).bin;RC;1458.872;1459.364;1512.256;53.384;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 17-54-38 (GPS Failure).bin;GPS;1929.025;1937.150;1929.520;0.495;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 18-23-50 (Accelerometer Failure).bin;Accelerometer;283.532;305.290;284.552;1.021;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 18-35-18 (Gyro Failure).bin;Gyro;278.963;303.799;279.321;0.357;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 18-45-54 (Compass Failure).bin;Compass;278.784;;278.921;0.137;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-27 18-52-47 (Barometer Failure).bin;Barometer;730.225;;730.533;0.307;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 06-01-48 (No Failure).bin;No Failure;;;;;TN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 07-05-51 (RC Failure).bin;RC;4713.790;4714.280;4807.705;93.915;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 16-33-39 (GPS Failure).bin;GPS;394.561;402.564;395.386;0.825;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 16-45-12 (Accelerometer Failure).bin;Accelerometer;354.887;373.700;355.119;0.232;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 17-20-39 (Gyro Failure).bin;Gyro;397.734;410.900;398.759;1.025;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 18-09-12 (Compass Failure).bin;Compass;350.184;;351.574;1.390;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-28 18-21-13 (Barometer Failure).bin;Barometer;258.804;;259.377;0.573;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-29 22-58-50 (No Failure).bin;No Failure;;;1557.689;;FP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-29 23-07-00 (RC Failure).bin;RC;210.138;210.622;239.636;29.498;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-29 23-14-09 (GPS Failure).bin;GPS;191.692;199.797;191.899;0.208;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-29 23-25-58 (Accelerometer Failure).bin;Accelerometer;189.991;203.805;189.965;-0.027;FP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 10-03-08 (Gyro Failure).bin;Gyro;232.704;254.302;233.720;1.015;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 10-17-43 (Compass Failure).bin;Compass;186.499;;187.767;1.268;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 11-08-43 (Barometer Failure).bin;Barometer;147.689;;148.079;0.389;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 11-47-25 (No Failure).bin;No Failure;;;;;TN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 12-01-33 (RC Failure).bin;RC;430.254;430.744;;;FN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 12-09-33 (GPS Failure).bin;GPS;230.888;238.999;231.636;0.748;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 12-17-29 (Accelerometer Failure).bin;Accelerometer;268.638;288.901;269.634;0.995;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 19-45-25 (Gyro Failure).bin;Gyro;287.647;303.599;288.584;0.937;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-30 19-58-44 (Compass Failure).bin;Compass;232.462;;233.377;0.915;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-31 06-13-55 (Barometer Failure).bin;Barometer;271.249;;271.995;0.746;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-31 16-50-52 (No Failure).bin;No Failure;;;744.873;;FP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-07-31 17-05-24 (RC Failure).bin;RC;387.811;388.301;;;FN
+навчальна (перехресна);..\DataFlash Binary Logs\2022-08-01 16-39-40 (GPS Failure).bin;GPS;539.652;547.802;539.844;0.193;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-08-01 16-51-52 (Accelerometer Failure).bin;Accelerometer;378.224;383.894;378.399;0.175;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-08-01 17-08-03 (Gyro Failure).bin;Gyro;348.991;356.694;349.412;0.420;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-08-01 17-52-36 (Compass Failure).bin;Compass;323.746;;324.204;0.457;TP
+навчальна (перехресна);..\DataFlash Binary Logs\2022-08-01 18-06-24 (Barometer Failure).bin;Barometer;362.208;;362.943;0.735;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 07-43-42 (No Failure).bin;No Failure;;;;;TN
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 16-13-54 (RC Failure).bin;RC;308.231;308.721;350.636;42.405;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 16-20-44 (GPS Failure).bin;GPS;761.464;769.517;762.257;0.792;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 16-29-23 (Accelerometer Failure).bin;Accelerometer;214.258;237.399;214.886;0.628;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 16-45-02 (Gyro Failure).bin;Gyro;256.814;271.522;257.001;0.187;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 17-05-17 (Compass Failure).bin;Compass;840.764;;841.666;0.902;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-27 17-16-34 (Barometer Failure).bin;Barometer;238.497;;239.089;0.592;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-28 20-27-33 (No Failure).bin;No Failure;;;751.659;;FP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 16-58-48 (RC Failure).bin;RC;265.475;265.964;;;FN
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 17-07-04 (GPS Failure).bin;GPS;233.419;241.594;234.321;0.902;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 18-00-49 (Accelerometer Failure).bin;Accelerometer;263.699;281.897;264.057;0.358;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 18-18-35 (Gyro Failure).bin;Gyro;276.871;290.099;277.516;0.645;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 18-31-20 (Compass Failure).bin;Compass;361.147;;361.820;0.673;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-29 18-46-18 (Barometer Failure).bin;Barometer;285.354;;285.550;0.196;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 06-47-20 (No Failure).bin;No Failure;;;1433.411;;FP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 08-22-36 (RC Failure).bin;RC;338.454;338.941;;;FN
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 08-31-15 (GPS Failure).bin;GPS;268.686;276.801;269.207;0.521;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 08-39-57 (Accelerometer Failure).bin;Accelerometer;317.027;325.695;317.762;0.734;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 08-53-24 (Gyro Failure).bin;Gyro;251.317;267.090;251.747;0.430;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 09-09-00 (Compass Failure).bin;Compass;195.301;;199.886;4.585;TP
+ТЕСТОВА;..\DataFlash Binary Logs\2022-07-31 09-19-59 (Barometer Failure).bin;Barometer;188.431;;188.918;0.487;TP

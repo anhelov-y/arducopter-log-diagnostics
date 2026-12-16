@@ -1,0 +1,4 @@
+pymavlink
+numpy
+scikit-learn   # лише для режиму ml
+pytest   # лише для тестів

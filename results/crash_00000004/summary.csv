@@ -1,0 +1,3 @@
+﻿file;path;type;t_a;t_end;ref_from;ref_to;window_rule;n_eval;n_alerts;t_d;feature;class;t_c;delta;t_f;tau;outcome;ext_flags;report;flight;utc_arm;utc_t_d;error
+00000004.BIN;00000004.BIN;;332.284;363.642;10.00;15.00;за методом роботи;47;0;;;;;;;;;;00000004/report_flight1.html;1/2;08.12.2026 13:53:40.2;;
+00000004.BIN;00000004.BIN;;370.384;431.195;0.00;4.04;скорочене: політ 20,2 с коротший за 25 с, еталон перші 20 % польоту після АРМ;47;25;375.449;IMU.JumpAcc[0];Accelerometer;390.586;15.138;;;;"Вібрація (VIBE); Кліпінг акселерометра (VIBE.Clip); GPS: кількість супутників";00000004/report_flight2.html;2/2;08.12.2026 13:54:18.3;08.12.2026 13:54:23.4;
