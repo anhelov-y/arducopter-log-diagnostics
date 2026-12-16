@@ -26,6 +26,63 @@ FIELDS = [
     ('rcou_sat_us', 'Насичення виходу на мотор (RCOU)', 'мкс'),
 ]
 
+# підказки для порожніх полів: ті самі значення, які діють у засобі
+NONE_HINT = {
+    'batt_low_volt': 'BATT_LOW_VOLT з параметрів апарата в журналі',
+    'batt_crt_volt': 'BATT_CRT_VOLT з параметрів апарата в журналі',
+    'batt_capacity_mah': 'BATT_CAPACITY з параметрів апарата в журналі',
+    'batt_low_mah': 'BATT_LOW_MAH з параметрів апарата в журналі',
+    'batt_crt_mah': 'BATT_CRT_MAH з параметрів апарата в журналі',
+    'rcou_sat_us': 'перевірку вимкнено',
+}
+
+WARNING = ('Порожнє поле не вимикає перевірку. Для порожніх полів діє значення, показане праворуч від поля: '
+           'значення за замовчуванням з документації ArduPilot або параметр апарата з журналу. '
+           'Введене число замінює його лише для цього запуску.')
+
+
+def num(v):
+    """число для показу: десятковий роздільник кома, зайві нулі прибрано"""
+    return ('%g' % v).replace('.', ',')
+
+
+def default_text(key, unit=''):
+    """що застосовується, якщо поле порога порожнє (береться з diagnose.THRESH_DEFAULT)"""
+    v = diagnose.THRESH_DEFAULT[key]
+    if v is None: return NONE_HINT[key]
+    return ('%s %s' % (num(v), unit)).strip()
+
+
+def other_values():
+    """вихідні значення, яких немає серед полів вікна: [(розділ, [(назва, значення)])]; усе береться з diagnose"""
+    T, D = diagnose.THRESH_DEFAULT, diagnose.DEFAULT_PARAMS
+    names = diagnose.SUBSYS
+    pr = [
+        ('Приріст лічильника VIBE.Clip (кліпінг акселерометра)', 'будь-який' if T['clip_any'] else 'не перевіряється'),
+        ('Crash Check: розходження кута', '%s °, не менше %s с' % (num(T['crash_angle_deg']), num(T['crash_hold_s']))),
+        ('XKF4 (SV, SP, SH, SM): тест-коефіцієнт фільтра', '%s і більше' % num(T['ekf_ratio'])),
+        ('Тривалість низької напруги батареї', 'BATT_LOW_TIMER з журналу, інакше 10 с'),
+        ('Прапорці здоров\'я IMU, MAG, BARO', 'перевіряються' if T['health_flags'] else 'не перевіряються'),
+        ('GPS: тип фіксації, не нижче', '%d (3D)' % T['gps_fix_min']),
+        ('Розмах поля компаса', '%s %% увага, %s %% тривога' % (num(T['mag_span_warn']), num(T['mag_span_crit']))),
+        ('Насичення виходу на мотор: тривалість', '%s с' % num(T['rcou_sat_hold_s'])),
+        ('Підсистеми ERR у списку подій', ', '.join('%d %s' % (k, names.get(k, '?')) for k in T['err_subsys'])),
+    ]
+    st = [
+        ('K: множник стандартного відхилення еталона', str(D['K'])),
+        ('P: число відліків поспіль за межею', str(D['P'])),
+        ('FS: множник мінімального відхилення (неперервні ознаки)', str(D['FS'])),
+        ('Еталонне вікно після АРМ (REF0 до REF1)', 'від %s до %s с' % (num(D['REF0']), num(D['REF1']))),
+        ('Початок аналізу після АРМ', '%s с (REF1)' % num(D['REF1'])),
+        ('Короткий політ: межа повного еталона', '%s с' % num(diagnose.MIN_FULL)),
+        ('Короткий політ: еталон', 'перші %s %% польоту після АРМ' % num(diagnose.SHORT_FRAC * 100)),
+        ('Критична подія: підсистеми ERR', ', '.join('%d %s' % (k, names.get(k, '?')) for k in diagnose.CRIT_SUBSYS)),
+    ]
+    jr = [('Параметри апарата, що зчитуються з журналу', ', '.join(diagnose.VEHICLE_PARAMS))]
+    return [('Пороговий шар (змінюється файлом порогів JSON)', pr),
+            ('Статистичний шар (змінюється параметром --params у командному рядку)', st),
+            ('З журналу автопілота', jr)]
+
 
 def parse_number(text):
     """порожній рядок дає None; кома й крапка прийнятні як десятковий роздільник; помилка дає ValueError"""
@@ -95,7 +152,7 @@ def main_window():
     from tkinter import ttk, filedialog, messagebox
 
     root = tk.Tk(); root.title('Діагностика польотних журналів ArduPilot')
-    root.geometry('820x720')
+    root.geometry('900x900')
     pad = {'padx': 6, 'pady': 3}
     frm = ttk.Frame(root); frm.pack(fill='both', expand=True, padx=8, pady=8)
 
@@ -113,18 +170,37 @@ def main_window():
     row(1, 'Папка результатів', out, lambda: out.set(filedialog.askdirectory() or out.get()))
     row(2, 'Файл порогів JSON (необов\'язково)', thr_file, lambda: thr_file.set(filedialog.askopenfilename(filetypes=[('JSON', '*.json')]) or thr_file.get()))
 
-    box = ttk.LabelFrame(frm, text='Пороги (порожнє поле: значення за замовчуванням або з параметрів апарата в журналі)')
-    box.grid(row=3, column=0, columnspan=4, sticky='we', **pad)
+    ttk.Label(frm, text=WARNING, wraplength=860, foreground='#8a4b00', justify='left').grid(row=3, column=0, columnspan=4, sticky='we', **pad)
+    box = ttk.LabelFrame(frm, text='Пороги (змінюються лише заповнені поля)')
+    box.grid(row=4, column=0, columnspan=4, sticky='we', **pad)
     for i, (k, label, unit) in enumerate(FIELDS):
         ttk.Label(box, text=label).grid(row=i, column=0, sticky='w', **pad)
         ttk.Entry(box, textvariable=vals[k], width=12).grid(row=i, column=1, **pad)
         ttk.Label(box, text=unit).grid(row=i, column=2, sticky='w', **pad)
-    ttk.Checkbutton(frm, text='Без розширеного блоку (--no-ext)', variable=no_ext).grid(row=4, column=0, columnspan=2, sticky='w', **pad)
+        hint = ttk.Label(box, foreground='#666666'); hint.grid(row=i, column=3, sticky='w', **pad)
 
-    log = tk.Text(frm, height=16, wrap='word'); log.grid(row=6, column=0, columnspan=4, sticky='nsew', **pad)
-    frm.rowconfigure(6, weight=1); frm.columnconfigure(1, weight=1)
+        def refresh(*_, k=k, unit=unit, hint=hint, var=vals[k]):
+            if var.get().strip(): hint.config(text='буде застосовано введене значення', foreground='#1a6b1a')
+            else: hint.config(text='якщо порожньо: ' + default_text(k, unit), foreground='#666666')
+        vals[k].trace_add('write', refresh); refresh()
+
+    info = ttk.LabelFrame(frm, text='Інші вихідні значення, які використовує аналіз (лише для перегляду)')
+    info.grid(row=5, column=0, columnspan=4, sticky='we', **pad)
+    txt = tk.Text(info, height=11, wrap='word', background='#f4f4f4', relief='flat')
+    sb = ttk.Scrollbar(info, command=txt.yview); txt.config(yscrollcommand=sb.set)
+    txt.pack(side='left', fill='both', expand=True); sb.pack(side='right', fill='y')
+    txt.tag_configure('h', font=('TkDefaultFont', 9, 'bold'))
+    for title, rows in other_values():
+        txt.insert('end', title + '\n', 'h')
+        for name, value in rows: txt.insert('end', '  %s: %s\n' % (name, value))
+    txt.config(state='disabled')
+
+    ttk.Checkbutton(frm, text='Без розширеного блоку (--no-ext)', variable=no_ext).grid(row=6, column=0, columnspan=2, sticky='w', **pad)
+
+    log = tk.Text(frm, height=10, wrap='word'); log.grid(row=8, column=0, columnspan=4, sticky='nsew', **pad)
+    frm.rowconfigure(8, weight=1); frm.columnconfigure(1, weight=1)
     btn_run = ttk.Button(frm, text='Запустити'); btn_open = ttk.Button(frm, text='Відкрити звіт', state='disabled')
-    btn_run.grid(row=5, column=0, **pad); btn_open.grid(row=5, column=1, sticky='w', **pad)
+    btn_run.grid(row=7, column=0, **pad); btn_open.grid(row=7, column=1, sticky='w', **pad)
     q = queue.Queue()
 
     def work(argv, s, o):

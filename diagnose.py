@@ -576,7 +576,7 @@ def mode_own(path, out, a, b):
 
 
 # ================================================================ діагностика журналу зі звітом
-__version__ = '1.1'
+__version__ = '1.2'
 DEFAULT_PARAMS = {'K': 6, 'P': 3, 'REF0': 10.0, 'REF1': 15, 'FS': 8}
 MIN_FULL = 25.0        # політ коротший за цю межу: еталонне вікно скорочується (правило програми, не частина перевіреного методу)
 SHORT_FRAC = 0.2       # скорочене вікно: перші 20 % польоту після АРМ
@@ -1011,7 +1011,7 @@ def timeline(ex, ext, t_a, t_last):
 
 
 # ---------------------------------------------------------------- графіки (SVG без залежностей)
-COLORS = ['#1f77b4', '#d62728', '#2ca02c', '#9467bd', '#8c564b', '#e377c2', '#7f7f7f', '#bcbd22']
+COLORS = ['#0d47a1', '#8e24aa', '#00acc1', '#6d4c41', '#ec407a', '#546e7a', '#7cb342', '#fbc02d']   # синій, пурпурний, бірюзовий, коричневий, рожевий, сірий, салатовий, жовтий; червоний, зелений і чорний залишено для позначок АРМ, t_d, t_c
 
 
 def nice_ticks(lo, hi, n=5):
@@ -1038,7 +1038,8 @@ def svg_plot(title, series, x0, x1, hl=(), vl=(), shade=None, w=920, h=230):
     for lab, t, v, col in series:
         m = (t >= x0) & (t <= x1) & np.isfinite(v)
         if m.sum() < 2: continue
-        tt, vv = decimate(t[m], v[m]); clean.append((lab, tt, vv, col)); ys += [float(vv.min()), float(vv.max())]
+        tt, vv = decimate(t[m], v[m]); dash = '6,3' if re.search(r'\[1\]$', lab) or lab.startswith(('Des', 'DAlt')) else None   # штрих: другий екземпляр датчика або задане значення
+        clean.append((lab, tt, vv, col, dash)); ys += [float(vv.min()), float(vv.max())]
     if not clean: return ''
     ymin, ymax = min(ys), max(ys); span = (ymax - ymin) or max(abs(ymax), 1.0)
     for y, _, _ in hl:
@@ -1060,11 +1061,12 @@ def svg_plot(title, series, x0, x1, hl=(), vl=(), shade=None, w=920, h=230):
         if ymin <= y <= ymax: s.append('<line x1="%d" x2="%d" y1="%.1f" y2="%.1f" stroke="%s" stroke-dasharray="5,3"/><text x="%d" y="%.1f" font-size="10" text-anchor="end" fill="%s">%s</text>' % (L, L + pw, Y(y), Y(y), col, L + pw - 3, Y(y) - 3, col, html.escape(lab)))
     for t, lab, col in vl:
         if t is not None and x0 <= t <= x1: s.append('<line x1="%.1f" x2="%.1f" y1="%d" y2="%d" stroke="%s" stroke-width="1.5"/><text x="%.1f" y="%d" font-size="10" fill="%s">%s</text>' % (X(t), X(t), T, T + ph, col, X(t) + 3, T + 11, col, html.escape(lab)))
-    lx = L + 6
-    for i, (lab, tt, vv, col) in enumerate(clean):
-        pts = ' '.join('%.1f,%.1f' % (X(a), Y(b)) for a, b in zip(tt, vv))
-        s.append('<polyline fill="none" stroke="%s" stroke-width="1.2" points="%s"/>' % (col, pts))
-        s.append('<text x="%d" y="%d" font-size="10" fill="%s">%s</text>' % (L + pw - 6 - 70 * (len(clean) - i), h - 2, col, html.escape(lab)))
+    step = 92
+    for i, (lab, tt, vv, col, dash) in enumerate(clean):
+        pts = ' '.join('%.1f,%.1f' % (X(a), Y(b)) for a, b in zip(tt, vv)); da = ' stroke-dasharray="%s"' % dash if dash else ''
+        s.append('<polyline fill="none" stroke="%s" stroke-width="1.5"%s points="%s"/>' % (col, da, pts))
+        x = L + pw - 6 - step * (len(clean) - i)
+        s.append('<line x1="%d" x2="%d" y1="%d" y2="%d" stroke="%s" stroke-width="2"%s/><text x="%d" y="%d" font-size="10" fill="#222">%s</text>' % (x, x + 14, h - 5, h - 5, col, da, x + 17, h - 2, html.escape(lab)))
     s.append('<text x="%d" y="%d" font-size="10" fill="#555">час журналу, с</text></svg>' % (L, h - 2))
     return '\n'.join(s)
 
@@ -1146,7 +1148,8 @@ CSS = '''body{font-family:Arial,Helvetica,sans-serif;max-width:980px;margin:20px
 h1{font-size:22px}h2{font-size:17px;border-bottom:1px solid #ccc;padding-bottom:3px;margin-top:28px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
 td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top}th{background:#f2f2f2;text-align:left}.bad{background:#fde0dd}.warn{background:#fff3cd}.ok{background:#fff}.gray{color:#666}
 .st-ТРИВОГА{background:#f8c4c0;font-weight:bold}.st-УВАГА{background:#fff3cd;font-weight:bold}.st-норма{background:#d9f0d3}.st-інформація{background:#eef}.st-не{background:#eee;color:#555}
-.box{background:#f7f7f7;border:1px solid #ddd;padding:8px 10px;margin:8px 0;font-size:13px}svg{margin:6px 0}'''
+.box{background:#f7f7f7;border:1px solid #ddd;padding:8px 10px;margin:8px 0;font-size:13px}svg{margin:6px 0}
+.foot{margin-top:36px;border-top:2px solid #ccc;padding-top:6px;font-size:12px;color:#444}.foot h3{font-size:13px;margin:4px 0}.foot table{font-size:12px}.foot td,.foot th{padding:2px 5px}'''
 
 
 def alert_signal_plot(res, p):
@@ -1158,16 +1161,16 @@ def alert_signal_plot(res, p):
     fs = 1.0 if re.match(r'(IMU\.(AH|GH)|MAG\.Health|BARO\.Health|GPS\.Status|GPS\.NSats|VIBE\.Clip)\[', name) else p['FS']
     m0 = (t >= ex['t_a'] + a) & (t < ex['t_a'] + b); thr = max(p['K'] * float(np.std(v[m0])), floor * fs) if m0.sum() else floor * fs
     x0 = max(ex['t_a'] - 2, float(t.min())); x1 = min(max(t0 + 20, (res['tc'] or t0) + 5), res['t_stop'])
-    vl = [(ex['t_a'], 't_a', '#2ca02c'), (t0, 't_d', '#d62728'), (res['tc'], 't_c', '#000')]
-    hl = [(med, 'еталон', '#2ca02c'), (med + thr, 'поріг', '#d62728'), (med - thr, 'поріг', '#d62728')]
+    vl = [(ex['t_a'], 't_a', '#1e7b1e'), (t0, 't_d', '#d62728'), (res['tc'], 't_c', '#000')]
+    hl = [(med, 'еталон', '#1e7b1e'), (med + thr, 'поріг', '#d62728'), (med - thr, 'поріг', '#d62728')]
     return svg_plot('Ознака першого сповіщення: %s (жовта смуга: еталонне вікно)' % name, [(name, t, v, COLORS[0])], x0, x1, hl, vl, (ex['t_a'] + a, ex['t_a'] + b))
 
 
 def ext_plots(res):
     ex = res['ex']; ext = res['ext']; t_a = ex['t_a']; t_last = res['t_stop']; x0 = t_a - 2; out = []
-    vl = [(t_a, 'АРМ', '#2ca02c'), (res['td'], 't_d', '#d62728'), (res['tc'], 't_c', '#000')]
-    vib = [(k, t, v, COLORS[i % 8]) for i, (k, (t, v, _)) in enumerate([x for x in ex['sig'].items() if x[0].startswith('VIBE.Vibe')])]
-    if vib: out.append(svg_plot('Вібрація VIBE, м/с²', vib, x0, t_last, [(30, '30', '#e69500'), (60, '60', '#d62728')], vl))
+    vl = [(t_a, 'АРМ', '#1e7b1e'), (res['td'], 't_d', '#d62728'), (res['tc'], 't_c', '#000')]
+    vib = [(k, t, v, COLORS['XYZ'.find(k[9]) % 8]) for k, (t, v, _) in [x for x in ex['sig'].items() if x[0].startswith('VIBE.Vibe')]]   # колір за віссю X, Y, Z; штрих для другого екземпляра
+    if vib: out.append(svg_plot('Вібрація VIBE, м/с²', vib, x0, t_last, [(30, '30', '#b36b00'), (60, '60', '#d62728')], vl))
     for i in insts(ext, 'BAT'):
         b = E(ext, 'BAT', i)
         ser = [('Volt', b['t'], b['Volt'], COLORS[0])] if 'Volt' in b else []
@@ -1411,9 +1414,9 @@ def build_html(res, p):
         h.append('</table>')
     h.append('<div class="box warn">Висновок побудовано за правилами програми з ознак журналу. Це перелік напрямів перевірки й гіпотези, а не встановлена причина: причину підтверджують огляд апарата, запис польоту й пояснення пілота.</div>')
     h.append('<h2>7. Межі застосування</h2><ul>%s</ul>' % ''.join('<li>%s</li>' % e(x) for x in limits_text(res, p)))
-    h.append('<h2>8. Умовні позначення</h2><p class="gray">Назви полів ArduPilot (наприклад, VIBE.VibeX[0], GPS.Status[0]) наведено за документацією ArduPilot і тут не пояснюються.</p><table><tr><th style="width:24%">Позначення</th><th>Значення</th></tr>')
+    h.append('<div class="foot"><h3>Умовні позначення</h3><p class="gray">Назви полів ArduPilot (наприклад, VIBE.VibeX[0], GPS.Status[0]) наведено за документацією ArduPilot і тут не пояснюються.</p><table><tr><th style="width:24%">Позначення</th><th>Значення</th></tr>')
     for k, v in legend_items(res, p): h.append('<tr><td>%s</td><td>%s</td></tr>' % (e(k), e(v)))
-    h.append('</table></body></html>')
+    h.append('</table></div></body></html>')
     return '\n'.join(h)
 
 

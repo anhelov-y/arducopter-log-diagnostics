@@ -248,3 +248,11 @@ def test_conclusion_mentions_gps_spoofing_only_when_logged():
     r2 = _res(timeline=[(20.0, 'MSG', 'EKF variance', 'ok')], **base)
     assert 'spoofing' in d.conclusion_text(r1, d.load_params(None))[2][0][3]
     assert 'spoofing' not in d.conclusion_text(r2, d.load_params(None))[2][0][3]
+
+
+def test_legend_is_footer_not_numbered_section():
+    """умовні позначення стоять у підвалі звіту; нумерованих розділів сім (звіт збирається з журналу, тому перевіряється код)"""
+    import inspect
+    src = inspect.getsource(d.build_html)
+    assert 'class="foot"' in src and '8. Умовні позначення' not in src and '.foot' in d.CSS
+    assert src.index('7. Межі застосування') < src.index('class="foot"')
