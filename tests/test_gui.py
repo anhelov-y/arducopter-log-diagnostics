@@ -23,6 +23,11 @@ def test_build_argv_merges_file_and_fields(tmp_path):
     assert data == {'vibe_warn': 20, 'nsats_min': 10}
 
 
+def test_short_flag_only_when_checked():
+    assert '--short' not in gui.build_argv('a.bin', 'out', {})
+    assert gui.build_argv('a.bin', 'out', {}, short=True)[-1] == '--short'
+
+
 def test_no_thresholds_no_flag():
     assert '--thresholds' not in gui.build_argv('a.bin', 'out', {'vibe_warn': ''})
 

@@ -9,6 +9,7 @@
   python diagnose.py "C:\\logs\\папка" -o "C:\\out"               усі .bin у папці (з підпапками), підсумок у summary.csv
   python diagnose.py log.bin --ref 0 3                            еталонне вікно вручну (секунди від активації)
   python diagnose.py log.bin --no-ext                             без розширеного блоку
+  python diagnose.py log.bin --short                              скорочений звіт: лише проблеми, без графіків і нормальних значень
   python diagnose.py папка --cache C:\\cache                      кеш розбору (прискорює повторні запуски)
 
 Режими експериментів роботи (параметри K, P, REF1, FS із params.json):
@@ -576,7 +577,7 @@ def mode_own(path, out, a, b):
 
 
 # ================================================================ діагностика журналу зі звітом
-__version__ = '1.2'
+__version__ = '1.3'
 DEFAULT_PARAMS = {'K': 6, 'P': 3, 'REF0': 10.0, 'REF1': 15, 'FS': 8}
 MIN_FULL = 25.0        # політ коротший за цю межу: еталонне вікно скорочується (правило програми, не частина перевіреного методу)
 SHORT_FRAC = 0.2       # скорочене вікно: перші 20 % польоту після АРМ
@@ -1450,7 +1451,136 @@ def build_txt(res, p):
     return '\n'.join(s)
 
 
-# ---------------------------------------------------------------- командний рядок
+# ---------------------------------------------------------------- скорочений звіт (--short)
+SHORT_MAX_ROWS = 20      # скільки рядків проблем показує скорочений звіт; решта в повному звіті
+SHORT_MAX_ALERTS = 3     # скільки сповіщень статистичного шару показується
+SHORT_ATT = {'vibe': 'Перевірити баланс і стан гвинтів, кріплення й демпфування польотного контролера, підшипники моторів.',
+             'att': 'Перевірити мотори, регулятори ESC, гвинти, налаштування контурів керування.',
+             'motor': 'Перевірити мотори, регулятори ESC, гвинти й проводку.',
+             'ekf': 'Фільтр відхиляв вимірювання або перемикав ядро: шукати вібрацію, магнітні завади, проблеми GPS.',
+             'gps': 'Перевірити антену GPS, екранування й радіозавади.',
+             'mag': 'Перевірити відстань компаса до силових кабелів і моторів, повторити калібрування.',
+             'batt': 'Перевірити стан і налаштування батареї та живлення польотного контролера.',
+             'radio': 'Перевірити радіоканал і налаштування FS_THR_ENABLE, FS_GCS_ENABLE.',
+             'sensor': 'Перевірити датчик, його живлення й кріплення.'}
+SHORT_UNITS = 'Час у секундах після АРМ (увімкнення моторів). ТРИВОГА: перевищено критичну межу з документації ArduPilot; УВАГА: проміжна зона або подія без числового порога.'
+
+
+def short_problems(res):
+    """проблеми для скороченого звіту одним списком за часом: [(секунди після АРМ, джерело, що не так, значення)];
+    лише відхилення: події порогового шару, сповіщення статистичного шару, ERR із ненульовим кодом і тривожні MSG;
+    записи журналу, які повторюють подію порогового шару (той самий ERR або MSG), не дублюються"""
+    ex = res['ex']; t_a = ex['t_a']; rows = []
+    abs_keys = [(t_a + dt, k) for tx, dt, v, k, src in res.get('abs') or []]
+    for tx, dt, v, k, src in res.get('abs') or []:
+        val = '' if k.startswith('ERR.') else (('%s (%s)' % (nfc(v, 2), k)) if v == v else k)       # у записів ERR число є лише кодом, його вже названо в описі
+        rows.append((dt, 'поріг', tx, val))
+    for t, n, m, v, z in res['al'][:SHORT_MAX_ALERTS]:
+        rows.append((t - t_a, 'статистика', n, 'значення %s, еталон %s, відхилення %s порога' % (nfc(v, 4), nfc(m, 4), nfc(abs(z), 1))))
+    for t, ty, tx, cls in res.get('timeline') or []:
+        if cls not in ('bad', 'warn') or t < t_a: continue
+        m = re.search(r'\((\d+)\)', tx) if ty == 'ERR' else None
+        if any(abs(t - ta) < 0.05 and (k == tx or (m and k == 'ERR.%s' % m.group(1))) for ta, k in abs_keys): continue
+        rows.append((t - t_a, 'журнал', '%s: %s' % (ty, tx), ''))
+    rows.sort(key=lambda r: r[0])
+    return rows
+
+
+def short_checks(res):
+    """розширені перевірки зі статусом ТРИВОГА або УВАГА (без часу): [(назва, статус, значення)]"""
+    return [(c['name'], c['status'], c['value']) for c in res.get('checks') or [] if c['status'].split()[0] in STATUS_BAD]
+
+
+def short_directions(res, p):
+    """напрями перевірки в порядку першої появи: [(напрям, секунди після АРМ або None, що перевірити)]"""
+    head, par, areas, when = conclusion_text(res, p)
+    key = {name: k for k, name, rx, att in AREAS}; out = []
+    for name, t, src, att in areas:
+        what = SHORT_ATT[key[name]]
+        if att.startswith('Можливо'): what = 'Можливо, зліт, а не несправність (еталон скорочений). ' + what
+        out.append((name, (t - res['ex']['t_a']) if t is not None else None, what))
+    return head, out
+
+
+def short_headline(res):
+    """один рядок із ключовими числами: АРМ, перше сповіщення, критична подія, випередження"""
+    ex = res['ex']; cl = res.get('clock'); u = fmt_utc(cl, ex['t_a']) if cl else ''
+    parts = ['АРМ на %s с%s' % (nfc(ex['t_a']), (' (%s UTC)' % u) if u else '')]
+    if res['al']: parts.append('перше сповіщення статистичного шару на %s с після АРМ' % nfc(res['td'] - ex['t_a']))
+    if res['tc'] is not None: parts.append('критична подія на %s с після АРМ' % nfc(res['tc'] - ex['t_a']))
+    if res['delta'] is not None: parts.append('випередження %s с' % nfc(res['delta'], 1))
+    return '; '.join(parts) + '.'
+
+
+def short_notes(res):
+    """застереження, що змінюють довіру до висновку"""
+    n = []
+    if res['n_eval'] < MIN_EVAL: n.append('Еталон ненадійний (ознак із достатнім числом відліків: %d): відсутність сповіщень не підтверджує норму.' % res['n_eval'])
+    if res['win'][2].startswith('скорочене'): n.append('Еталон узято зі скороченого вікна: перше сповіщення могло бути спричинене зльотом.')
+    if not res.get('checks'): n.append('Розширені перевірки не виконувались.')
+    return n
+
+
+SHORT_FOOT = 'Це перелік напрямів перевірки й гіпотези, а не встановлена причина. Повний звіт (графіки, нормальні значення, межі застосування) створюється запуском без --short.'
+
+
+def build_html_short(res, p):
+    e = html.escape; cl = res.get('clock'); ex = res['ex']
+    rows = short_problems(res); chk = short_checks(res); head, dirs = short_directions(res, p)
+    h = ['<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>Скорочений звіт діагностики</title><style>%s</style></head><body>' % CSS,
+         '<h1>Скорочений звіт: лише проблеми</h1>',
+         '<p class="gray">Файл: %s<br>Створено: %s, diagnose.py %s, режим --short</p>' % (e(os.path.basename(res['path'])), time.strftime('%d.%m.%Y %H:%M'), __version__)]
+    h.append('<div class="box %s"><b>%s</b><br>%s</div>' % ('warn' if (rows or chk) else '', e(head), e(short_headline(res))))
+    for x in short_notes(res): h.append('<div class="box warn">%s</div>' % e(x))
+    if not (rows or chk):
+        h.append('<p>Значень поза нормою, тривожних подій і сповіщень немає. Це не доказ справності апарата: програма не перевіряє частину причин (див. межі застосування в повному звіті).</p>')
+    if rows:
+        h.append('<h2>Проблеми за часом</h2><table><tr><th style="width:9%">Через, с</th><th style="width:9%">UTC</th><th style="width:11%">Джерело</th><th>Що не так</th><th style="width:26%">Значення</th></tr>')
+        for dt, src, tx, val in rows[:SHORT_MAX_ROWS]:
+            h.append('<tr class="%s"><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % ('bad' if src == 'журнал' else '', nfc(dt, 2), fmt_utc(cl, ex['t_a'] + dt), src, e(tx), e(val)))
+        h.append('</table>')
+        if len(rows) > SHORT_MAX_ROWS: h.append('<p class="gray">Показано %d з %d; решта в повному звіті.</p>' % (SHORT_MAX_ROWS, len(rows)))
+    if chk:
+        h.append('<h2>Розширені перевірки</h2><table><tr><th style="width:26%">Перевірка</th><th style="width:11%">Статус</th><th>Значення</th></tr>')
+        for name, st, val in chk: h.append('<tr><td>%s</td><td class="st-%s">%s</td><td>%s</td></tr>' % (e(name), st.split()[0], e(st), e(add_utc(val, cl))))
+        h.append('</table>')
+    if dirs:
+        h.append('<h2>Що перевірити</h2><table><tr><th style="width:22%">Напрям</th><th style="width:12%">Від, с</th><th>Що перевірити</th></tr>')
+        for name, t, what in dirs: h.append('<tr><td>%s</td><td>%s</td><td class="gray">%s</td></tr>' % (e(name), nfc(t, 2) if t is not None else 'див. перевірки', e(what)))
+        h.append('</table>')
+    h.append('<p class="gray">%s<br>%s</p></body></html>' % (e(SHORT_UNITS), e(SHORT_FOOT)))
+    return '\n'.join(h)
+
+
+def build_txt_short(res, p):
+    cl = res.get('clock'); ex = res['ex']
+    rows = short_problems(res); chk = short_checks(res); head, dirs = short_directions(res, p)
+    s = ['СКОРОЧЕНИЙ ЗВІТ: ЛИШЕ ПРОБЛЕМИ', 'Файл: %s' % os.path.basename(res['path']), 'diagnose.py %s, режим --short' % __version__, '', head, short_headline(res)]
+    for x in short_notes(res): s.append('УВАГА: ' + x)
+    if not (rows or chk): s += ['', 'Значень поза нормою, тривожних подій і сповіщень немає. Це не доказ справності апарата.']
+    if rows:
+        s += ['', 'ПРОБЛЕМИ ЗА ЧАСОМ (через, с після АРМ)']
+        for dt, src, tx, val in rows[:SHORT_MAX_ROWS]:
+            u = fmt_utc(cl, ex['t_a'] + dt)
+            s.append('  %7s с%s  [%s] %s%s' % (nfc(dt, 2), (' (%s UTC)' % u) if u else '', src, tx, (': ' + val) if val else ''))
+        if len(rows) > SHORT_MAX_ROWS: s.append('  Показано %d з %d; решта в повному звіті.' % (SHORT_MAX_ROWS, len(rows)))
+    if chk:
+        s += ['', 'РОЗШИРЕНІ ПЕРЕВІРКИ']
+        for name, st, val in chk: s.append('  [%s] %s: %s' % (st, name, val))
+    if dirs:
+        s += ['', 'ЩО ПЕРЕВІРИТИ']
+        for name, t, what in dirs: s.append('  - %s (від %s): %s' % (name, ('%s с' % nfc(t, 2)) if t is not None else 'див. перевірки', what))
+    s += ['', SHORT_UNITS, SHORT_FOOT]
+    return '\n'.join(s)
+
+
+def is_short_report(path):
+    """true, якщо файл звіту створено з --short (за заголовком сторінки); потрібно, щоб продовження запуску не змішувало режими"""
+    try:
+        with open(path, encoding='utf-8') as f: return 'Скорочений звіт' in f.read(600)
+    except OSError: return False
+
+
 def row_from(res, r, report):
     """рядок summary.csv за результатами одного аналізу"""
     ex = res['ex']; w = res['win']; al = res['al']
@@ -1535,12 +1665,14 @@ def main(argv=None):
     ap.add_argument('--params', help='params.json (K, P, REF0, REF1, FS); за замовчуванням 6, 3, 10, 15, 8')
     ap.add_argument('--ref', nargs=2, type=float, metavar=('A', 'B'), help='еталонне вікно від t_a+A до t_a+B, с')
     ap.add_argument('--no-ext', action='store_true', help='без розширеного блоку')
+    ap.add_argument('--short', action='store_true', help='скорочений звіт: лише проблеми (відхилення, помилки, тривожні перевірки) і що перевірити; без графіків і нормальних значень; ті самі файли report.html і report.txt')
     ap.add_argument('--cache', help='папка кешу розбору журналів')
     ap.add_argument('--thresholds', help='JSON з порогами порогового шару (див. README); достатньо вказати лише змінювані ключі')
     ap.add_argument('--dump-thresholds', action='store_true', help='вивести пороги за замовчуванням у JSON і вийти')
     if '--dump-thresholds' in argv:
         print(json.dumps(THRESH_DEFAULT, ensure_ascii=False, indent=2)); return 0
     a = ap.parse_args(argv)
+    mk_html, mk_txt = (build_html_short, build_txt_short) if a.short else (build_html, build_txt)
     if a.thresholds: load_thresholds(a.thresholds)
     if a.cache: os.makedirs(a.cache, exist_ok=True); os.environ['DET2_CACHE'] = os.path.abspath(a.cache)
     pj = find_params(a.params, a.out); p = load_params(pj)
@@ -1551,7 +1683,7 @@ def main(argv=None):
     sf = os.path.join(a.out, 'summary.csv')
     if os.path.exists(sf) and len(files) > 1:       # продовження перерваного запуску: уже оброблені журнали пропускаються
         for r0 in csv.DictReader(open(sf, encoding='utf-8-sig'), delimiter=';'):
-            if not r0.get('error') and r0.get('report') and os.path.exists(os.path.join(a.out, r0['report'])): done.setdefault(r0.get('path') or r0['file'], []).append(r0)
+            if not r0.get('error') and r0.get('report') and os.path.exists(os.path.join(a.out, r0['report'])) and is_short_report(os.path.join(a.out, r0['report'])) == a.short: done.setdefault(r0.get('path') or r0['file'], []).append(r0)
     root = os.path.dirname(os.path.abspath(a.src)) if os.path.isfile(a.src) else os.path.abspath(a.src)
     stems = [re.sub(r'[^\w.-]+', '_', os.path.splitext(os.path.basename(f))[0]) for f in files]
     cnt = {x: stems.count(x) for x in stems}
@@ -1575,8 +1707,8 @@ def main(argv=None):
                 for k, (ta_, te_) in enumerate(fls, 1):
                     rs = analyze(f, p, a.ref, True, seg=(ta_, te_), ext=ext_all, t_next=(fls[k][0] - 0.5) if k < len(fls) else None)
                     rs['clock'] = clock; rs['flight'] = (k, len(fls)); sub.append(rs); names.append('report_flight%d.html' % k)
-                    open(os.path.join(d, 'report_flight%d.html' % k), 'w', encoding='utf-8').write(build_html(rs, p))
-                    open(os.path.join(d, 'report_flight%d.txt' % k), 'w', encoding='utf-8-sig').write(build_txt(rs, p))
+                    open(os.path.join(d, 'report_flight%d.html' % k), 'w', encoding='utf-8').write(mk_html(rs, p))
+                    open(os.path.join(d, 'report_flight%d.txt' % k), 'w', encoding='utf-8-sig').write(mk_txt(rs, p))
                     rk = row_from(rs, {'file': os.path.basename(f), 'path': rel}, os.path.join(base, 'report_flight%d.html' % k)); rows.append(rk)
                     print('    політ %d з %d: АРМ %s с, дизарм %s с; ' % (k, len(fls), nfc(ta_, 1), nfc(te_, 1)) + (('сповіщення %s с, %s' % (nfc(rs['td'], 3), rs['al'][0][1])) if rs['al'] else 'сповіщень немає')
                           + '; подій порогового шару %d%s' % (len(rs.get('abs', [])), '; Crash Check' if has_crash(rs) else ''), flush=True)
@@ -1584,8 +1716,8 @@ def main(argv=None):
                 write_summary(a.out, rows); continue
             res = analyze(f, p, a.ref, not a.no_ext); res['clock'] = clock
             os.makedirs(d, exist_ok=True)
-            open(os.path.join(d, 'report.html'), 'w', encoding='utf-8').write(build_html(res, p))
-            open(os.path.join(d, 'report.txt'), 'w', encoding='utf-8-sig').write(build_txt(res, p))
+            open(os.path.join(d, 'report.html'), 'w', encoding='utf-8').write(mk_html(res, p))
+            open(os.path.join(d, 'report.txt'), 'w', encoding='utf-8-sig').write(mk_txt(res, p))
             ex = res['ex']; w = res['win']; al = res['al']
             row_from(res, r, os.path.join(base, 'report.html'))
             print('    ' + (('сповіщення %s с, %s' % (nfc(res['td'], 3), al[0][1])) if al else 'ознак не знайдено') + '; вікно %s..%s' % (nfc(w[0], 1), nfc(w[1], 1)))

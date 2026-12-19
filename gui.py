@@ -101,7 +101,7 @@ def collect_thresholds(values):
     return out
 
 
-def build_argv(src, out, thr_values, thr_file=None, no_ext=False, tmp_dir=None):
+def build_argv(src, out, thr_values, thr_file=None, no_ext=False, tmp_dir=None, short=False):
     """формує аргументи для diagnose.main(); якщо задано пороги у полях, вони записуються у тимчасовий JSON
     (поверх файлу порогів, якщо його вказано)"""
     argv = [src, '-o', out]
@@ -114,6 +114,7 @@ def build_argv(src, out, thr_values, thr_file=None, no_ext=False, tmp_dir=None):
         with os.fdopen(fd, 'w', encoding='utf-8') as f: json.dump(user, f, ensure_ascii=False, indent=2)
         argv += ['--thresholds', path]
     if no_ext: argv.append('--no-ext')
+    if short: argv.append('--short')
     return argv
 
 
@@ -157,7 +158,7 @@ def main_window():
     frm = ttk.Frame(root); frm.pack(fill='both', expand=True, padx=8, pady=8)
 
     src = tk.StringVar(); out = tk.StringVar(value=os.path.abspath('diagnose_out')); thr_file = tk.StringVar()
-    no_ext = tk.BooleanVar(value=False); vals = {k: tk.StringVar() for k, _, _ in FIELDS}
+    no_ext = tk.BooleanVar(value=False); short = tk.BooleanVar(value=False); vals = {k: tk.StringVar() for k, _, _ in FIELDS}
     state = {'report': None}
 
     def row(r, label, var, browse):
@@ -195,12 +196,13 @@ def main_window():
         for name, value in rows: txt.insert('end', '  %s: %s\n' % (name, value))
     txt.config(state='disabled')
 
-    ttk.Checkbutton(frm, text='Без розширеного блоку (--no-ext)', variable=no_ext).grid(row=6, column=0, columnspan=2, sticky='w', **pad)
+    ttk.Checkbutton(frm, text='Без розширеного блоку (--no-ext): не читати додаткові записи (ATT, батарея, ESC), менше перевірок', variable=no_ext).grid(row=6, column=0, columnspan=4, sticky='w', **pad)
+    ttk.Checkbutton(frm, text='Скорочений звіт (--short): аналіз той самий, у звіті лише проблеми', variable=short).grid(row=7, column=0, columnspan=4, sticky='w', **pad)
 
-    log = tk.Text(frm, height=10, wrap='word'); log.grid(row=8, column=0, columnspan=4, sticky='nsew', **pad)
-    frm.rowconfigure(8, weight=1); frm.columnconfigure(1, weight=1)
+    log = tk.Text(frm, height=10, wrap='word'); log.grid(row=9, column=0, columnspan=4, sticky='nsew', **pad)
+    frm.rowconfigure(9, weight=1); frm.columnconfigure(1, weight=1)
     btn_run = ttk.Button(frm, text='Запустити'); btn_open = ttk.Button(frm, text='Відкрити звіт', state='disabled')
-    btn_run.grid(row=7, column=0, **pad); btn_open.grid(row=7, column=1, sticky='w', **pad)
+    btn_run.grid(row=8, column=0, **pad); btn_open.grid(row=8, column=1, sticky='w', **pad)
     q = queue.Queue()
 
     def work(argv, s, o):
@@ -219,7 +221,7 @@ def main_window():
         s, o = src.get().strip(), out.get().strip()
         if not s or not os.path.exists(s): messagebox.showerror('Помилка', 'Вкажіть існуючий журнал .bin або папку з журналами'); return
         try:
-            argv = build_argv(s, o, {k: v.get() for k, v in vals.items()}, thr_file.get().strip() or None, no_ext.get())
+            argv = build_argv(s, o, {k: v.get() for k, v in vals.items()}, thr_file.get().strip() or None, no_ext.get(), short=short.get())
         except (ValueError, OSError) as e:
             messagebox.showerror('Помилка в порогах', str(e)); return
         log.delete('1.0', 'end'); log.insert('end', 'Запуск: diagnose.py ' + ' '.join(argv) + '\n')

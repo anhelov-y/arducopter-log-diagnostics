@@ -4,3 +4,4 @@ __pycache__/
 *.bin
 *.BIN
 *.tlog
+.pytest_cache/

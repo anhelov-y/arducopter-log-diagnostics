@@ -256,3 +256,66 @@ def test_legend_is_footer_not_numbered_section():
     src = inspect.getsource(d.build_html)
     assert 'class="foot"' in src and '8. Умовні позначення' not in src and '.foot' in d.CSS
     assert src.index('7. Межі застосування') < src.index('class="foot"')
+
+
+# ---------------------------------------------------------------- скорочений звіт (--short)
+def _res_short(**kw):
+    base = dict(path='x.bin', n_eval=20, explain='Е', td=None, tau=None,
+                abs=[('GPS менше 12 супутників', 5.0, 8.0, 'GPS.NSats[0]', 'д'), ('ERR: EKF Failsafe, код 1', 10.0, 1.0, 'ERR.17', 'д')],
+                checks=[{'name': 'GPS: кількість супутників', 'status': 'ТРИВОГА', 'value': 'мінімум 8', 'basis': 'д'},
+                        {'name': 'Вібрація (VIBE)', 'status': 'норма', 'value': 'до 10', 'basis': 'д'}],
+                timeline=[(20.0, 'ERR', 'EKF Failsafe (17), код 1: спрацювало', 'bad'), (21.0, 'режим', 'режим Loiter (Copter)', 'ok'),
+                          (22.0, 'ERR', 'Radio Failsafe (5), код 0: усунено', 'ok'), (23.0, 'ERR', 'Radio Failsafe (5), код 1: спрацювало', 'bad')])
+    base.update(kw); return _res(**base)
+
+
+def test_short_problems_only_deviations_without_duplicates():
+    rows = d.short_problems(_res_short())
+    texts = [r[2] for r in rows]
+    assert 'GPS менше 12 супутників' in texts and 'ERR: Radio Failsafe (5), код 1: спрацювало' in texts
+    assert not any('Loiter' in x or 'код 0' in x for x in texts)                    # режим і відновлення (код 0) не показуються
+    assert sum('EKF Failsafe' in x for x in texts) == 1                              # ERR 17 на 20 с повторює подію порогового шару на 20 с
+    assert [r[0] for r in rows] == sorted(r[0] for r in rows)
+    assert [c[0] for c in d.short_checks(_res_short())] == ['GPS: кількість супутників']       # норма не показується
+
+
+def test_short_statistical_alerts_limited_and_with_numbers():
+    al = [(20.0 + i, 'IMU.AccX[0-1]', 0.0, 3.0, 8.0) for i in range(6)]
+    rows = d.short_problems(_res_short(abs=[], timeline=[], al=al))
+    assert len(rows) == d.SHORT_MAX_ALERTS and 'значення 3,0000' in rows[0][3] and 'відхилення 8,0' in rows[0][3]
+
+
+def test_short_html_and_txt_have_no_plots_legend_or_normal_values():
+    r = _res_short(al=[(20.0, 'IMU.AccX[0-1]', 0.0, 3.0, 8.0)], td=20.0, cls=[list(d.GROUP_NAME)[0]], tc=30.0, delta=10.0)
+    page = d.build_html_short(r, d.load_params(None)); txt = d.build_txt_short(r, d.load_params(None))
+    assert '<svg' not in page and 'Умовні позначення' not in page and 'Межі застосування' not in page and 'Вібрація (VIBE)' not in page
+    assert 'режим --short' in page and 'ПРОБЛЕМИ ЗА ЧАСОМ' in txt and 'ЩО ПЕРЕВІРИТИ' in txt and 'УМОВНІ ПОЗНАЧЕННЯ' not in txt
+
+
+def test_short_clean_log_is_one_line_and_not_proof_of_health():
+    r = _res_short(abs=[], checks=[], timeline=[])
+    page = d.build_html_short(r, d.load_params(None)); txt = d.build_txt_short(r, d.load_params(None))
+    assert 'тривожних подій і сповіщень немає' in page and 'не доказ справності' in page and '<table' not in page
+    assert 'ПРОБЛЕМИ ЗА ЧАСОМ' not in txt
+
+
+def test_short_notes_unreliable_reference_and_takeoff():
+    r = _res_short(n_eval=2, win=(0.0, 3.3, 'скорочене: політ 16,6 с коротший за 25 с, еталон перші 20 % польоту після АРМ'))
+    notes = ' '.join(d.short_notes(r))
+    assert 'ненадійний' in notes and 'зльотом' in notes
+
+
+def test_is_short_report_detects_mode(tmp_path):
+    a = tmp_path / 'a.html'; b = tmp_path / 'b.html'
+    a.write_text('<title>Скорочений звіт діагностики</title>', encoding='utf-8'); b.write_text('<title>Звіт діагностики</title>', encoding='utf-8')
+    assert d.is_short_report(str(a)) and not d.is_short_report(str(b)) and not d.is_short_report(str(tmp_path / 'none.html'))
+
+
+@pytest.mark.skipif(not LOG or not os.path.isfile(LOG or ''), reason='DIAG_TEST_LOG не задано')
+def test_short_mode_same_detector_result_on_real_log(tmp_path):
+    """--short змінює лише звіт: summary.csv (перше сповіщення, t_c, класи) той самий, що без --short; звіт у кілька разів коротший"""
+    full, short = tmp_path / 'full', tmp_path / 'short'
+    assert d.main([LOG, '-o', str(full)]) == 0 and d.main([LOG, '-o', str(short), '--short']) == 0
+    assert (full / 'summary.csv').read_text(encoding='utf-8-sig') == (short / 'summary.csv').read_text(encoding='utf-8-sig')
+    hs = next(short.glob('*/report.html')).read_text(encoding='utf-8'); hf = next(full.glob('*/report.html')).read_text(encoding='utf-8')
+    assert '<svg' not in hs and '<svg' in hf and len(hs) < len(hf) / 8
