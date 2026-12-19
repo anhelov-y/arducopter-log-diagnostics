@@ -1353,6 +1353,88 @@ def limits_text(res, p):
     return s
 
 
+
+# ---------------------------------------------------------------- пояснення до записів ERR
+# (що означає запис, де дивитися в журналі, що перевірити); тексти спираються на документацію ArduPilot (ERR_HELP_SRC);
+# ознаки, яких немає в документації, позначено в тексті прямо
+ERR_HELP = {
+    2: ('Код 2: приймач не оновлював дані 2 с (запізнілий кадр). Код 0: стан відновлено.',
+        'RCIN навколо події; чи за нею йде ERR 5 (Radio Failsafe) і повідомлення MSG про failsafe.',
+        'FS_THR_ENABLE, FS_THR_VALUE, FS_OPTIONS у PARM; стан радіоканалу між передавачем і приймачем.'),
+    3: ('Код 1: помилка ініціалізації компаса. Код 4: компас нездоровий (помилка читання датчика).',
+        'MAG.Health і поле MAG навколо події.',
+        'підключення компаса, його відстань до силових кабелів і моторів, повторне калібрування.'),
+    5: ('Радіо failsafe: втрачено зв\'язок між передавачем і приймачем, або пілот опустив канал газу нижче FS_THR_VALUE. Дію (нічого, посадка, RTL, SmartRTL) задає FS_THR_ENABLE.',
+        'MSG «Radio Failsafe»; MODE одразу після події (RTL, Land, SmartRTL); RCIN.C3 та інші канали.',
+        'FS_THR_ENABLE (1 RTL, 3 Land, 4 SmartRTL або RTL, 5 SmartRTL або Land), FS_THR_VALUE (діапазон 910 до 1100 мкс), FS_OPTIONS (біт 0: у Auto продовжити місію; біт 2: у Guided; біт 3: продовжити посадку). '
+        'Якщо RCIN.C3 не опустився до FS_THR_VALUE, причина не в значенні газу: початок втрати зв\'язку за каналами RCIN не відновлюється.'),
+    6: ('Батарейний failsafe: напруга нижче BATT_LOW_VOLT або залишок ємності нижче BATT_LOW_MAH; критичні пороги BATT_CRT_VOLT і BATT_CRT_MAH. Дії задають BATT_FS_LOW_ACT і BATT_FS_CRT_ACT.',
+        'BAT: напруга, струм і спожита ємність до події; MODE після неї.',
+        'чи відповідають пороги в PARM типу й ємності батареї; чи не просідає напруга під навантаженням; чи BATT_LOW_VOLT і BATT_CRT_VOLT різні (за обговоренням на форумі ArduPilot, не за документацією).'),
+    8: ('GCS failsafe: від наземної станції немає MAVLink heartbeat довше FS_GCS_TIMEOUT с (за замовчуванням 5 с). Без підключеної станції failsafe неактивний.',
+        'MSG про GCS failsafe; MODE після події; наявність телеметрії в журналі.',
+        'FS_GCS_ENABLE, FS_GCS_TIMEOUT; станція не вимкнена; дальність і живлення телеметричного радіо; проводи до нього.'),
+    9: ('Failsafe огородження. Код 1: порушено висотну межу, 2: колову, 3: обидві, 4: багатокутну.',
+        'POS: висота й координати на момент події; MODE після неї.',
+        'параметри FENCE_ у PARM (межі й дія); маршрут місії відносно меж.'),
+    10: ('Автопілот не зміг увійти в запитаний режим через поганий оцінений стан (позиція).',
+         'MODE і повідомлення MSG навколо події; GPS і XKF4 до спроби.',
+         'якість GPS і стан EKF перед зміною режиму.'),
+    11: ('Код 2: збій (глітч) GPS. Код 0: збій усунено.',
+         'GPS.Status, GPS.NSats, GPS.HDop, GPA.HAcc навколо події.',
+         'антена GPS, екранування, радіозавади.'),
+    12: ('Перевірка аварії. Код 1: виявлено удар об землю. Код 2: виявлено втрату керування. Умови тримаються 2 с поспіль: апарат заармлений, не в режимі ACRO чи FLIP, прискорюється менш ніж на 3 м/с², а кут нахилу розійшовся з бажаним (за вихідним кодом на 30° і більше).',
+         'ATT: бажані й фактичні кути за 2 с до події; RCOU.',
+         'FS_CRASH_CHECK; мотори, гвинти, ESC.'),
+    16: ('Перевірка EKF. Код 2: погана дисперсія, позиція ненадійна. Код 0: дисперсію знято.',
+         'XKF4: SV, SP, SH, SM навколо події.',
+         'GPS, компас, вібрація (VIBE).'),
+    17: ('EKF failsafe: щонайменше дві з дисперсій компаса, позиції й швидкості вищі за FS_EKF_THRESH протягом 1 с; часто причина в збоях GPS чи помилках компаса. Дію задає FS_EKF_ACTION.',
+         'XKF4: SV, SP, SH, SM; MODE після події (Land або AltHold за FS_EKF_ACTION).',
+         'FS_EKF_THRESH, FS_EKF_ACTION у PARM; GPS, компас, вібрація.'),
+    18: ('Код 4: барометр нездоровий (помилка читання датчика). Код 0: усунуто.',
+         'BARO.H і BARO.Alt навколо події.',
+         'датчик, його живлення й кріплення.'),
+    19: ('Спрацював сторожовий таймер завантаження процесора (код 1); зазвичай закінчується дизармом.',
+         'записи журналу й MSG безпосередньо перед подією.',
+         'навантаження процесора польотного контролера (загальна порада, у документації прямо не сформульована).'),
+    23: ('Failsafe за даними рельєфу (код 1); зазвичай RTL.',
+         'ERR 21 (відсутні дані рельєфу), MODE після події.',
+         'наявність даних рельєфу на маршруті (загальна порада).'),
+    24: ('Змінилося основне ядро EKF: код 0 основним став перший EKF, код 1 другий. Саме по собі не завжди відмова.',
+         'XKF4 і XKF3 обох ядер; чи йдуть за перемиканням ERR 16 або 17.',
+         'GPS, компас, вібрація, якість даних IMU.'),
+    25: ('Код 1: виявлено втрату тяги. За коментарем у вихідному коді ознака: 1 с зниження за майже рівного положення та високого газу.',
+         'RCOU (чи вийшли виходи моторів на максимум), BAT (просадка напруги), VIBE.',
+         'мотори, гвинти, ESC, стан акумулятора, злітна вага (типові причини за обговореннями на форумі ArduPilot, не за документацією).'),
+    29: ('Код 1: увімкнено компенсацію вібрацій. Умова: понад 1 с вертикальна швидкість і позиція мають додатні інновації (XKF3.IVD, XKF3.IPD), а дисперсія швидкості XKF4.SV дорівнює 1 або більше. Код 0: компенсацію вимкнено.',
+         'VIBE.VibeX, VibeY, VibeZ і VIBE.Clip; XKF3.IVD, XKF3.IPD, XKF4.SV.',
+         'рівень VIBE (за документацією до 30 м/с² зазвичай прийнятно, понад 60 майже завжди проблеми з утриманням позиції чи висоти); баланс гвинтів, кріплення польотного контролера; FS_VIBE_ENABLE.'),
+}
+ERR_HELP_SRC = [('Таблиця ERR (Mission Planner)', 'https://ardupilot.org/copter/docs/common-downloading-and-analyzing-data-logs-in-mission-planner.html'),
+                ('Діагностика за журналами', 'https://ardupilot.org/copter/docs/common-diagnosing-problems-using-logs.html'),
+                ('Radio Failsafe', 'https://ardupilot.org/copter/docs/radio-failsafe.html'),
+                ('GCS Failsafe', 'https://ardupilot.org/copter/docs/gcs-failsafe.html'),
+                ('Battery Failsafe', 'https://ardupilot.org/copter/docs/failsafe-battery.html'),
+                ('EKF Failsafe', 'https://ardupilot.org/copter/docs/common-ekf-inav-failsafe.html'),
+                ('Vibration Failsafe', 'https://ardupilot.org/copter/docs/vibration-failsafe.html'),
+                ('Crash Check', 'https://ardupilot.org/copter/docs/crash_check.html'),
+                ('Параметри Copter', 'https://ardupilot.org/copter/docs/parameters.html')]
+
+
+def err_help(res):
+    """для кожної підсистеми ERR, що мала ненульовий код після АРМ: [(секунди після АРМ, заголовок, що означає, де дивитися, що перевірити)] за часом першої появи"""
+    ex = res['ex']; t_a = ex['t_a']; seen = {}
+    for t, s, c in ex.get('err', []):
+        s = int(s); c = int(c)
+        if t >= t_a and c != 0 and s in ERR_HELP and s not in seen: seen[s] = (float(t), c)
+    out = []
+    for s, (t, c) in sorted(seen.items(), key=lambda kv: kv[1][0]):
+        cause, where, check = ERR_HELP[s]
+        out.append((t - t_a, '%s, код %d (%s)' % (SUBSYS.get(s, 'підсистема %d' % s), c, ECODE.get((s, c), 'ECode %d' % c)), cause, where, check.rstrip('.')))
+    return out
+
+
 def build_html(res, p):
     ex = res['ex']; a, b, how = res['win']; al = res['al']; e = html.escape
     h = ['<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>Звіт діагностики</title><style>%s</style></head><body>' % CSS,
@@ -1399,6 +1481,11 @@ def build_html(res, p):
         for t, ty, tx, cls in res['timeline']: h.append('<tr class="%s"><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (cls, nfc(t, 3), fmt_utc(cl, t), ty, e(tx)))
         h.append('</table>')
     else: h.append('<p>Подій не знайдено.</p>')
+    eh = err_help(res)
+    if eh:
+        h.append('<h3>Пояснення до записів ERR</h3><table><tr><th style="width:9%">Через, с</th><th style="width:17%">Запис</th><th>Що означає</th><th style="width:22%">Де дивитися</th><th style="width:26%">Що перевірити</th></tr>')
+        for dt, title, cause, where, check in eh: h.append('<tr><td>%s</td><td>%s</td><td>%s</td><td class="gray">%s</td><td class="gray">%s</td></tr>' % (nfc(dt, 2), e(title), e(cause), e(where), e(check)))
+        h.append('</table><p class="gray">Джерела пояснень (документація ArduPilot): %s.</p>' % '; '.join('<a href="%s">%s</a>' % (u, e(n)) for n, u in ERR_HELP_SRC))
     if res['checks']:
         h.append('<h2>5. Розширені перевірки за документацією ArduPilot</h2><table><tr><th style="width:22%">Перевірка</th><th style="width:11%">Статус</th><th>Значення</th><th style="width:28%">Підстава</th></tr>')
         for c in res['checks']:
@@ -1436,6 +1523,12 @@ def build_txt(res, p):
     if not al: s.append('  ознак несправності відносно еталона не знайдено')
     s.append(res['explain']); s.append(''); s.append('ПОДІЇ ВІД АРМ')
     for t, ty, tx, cls in res['timeline']: s.append('  %s с%s  %-6s %s' % (nfc(t, 3), (' (%s UTC)' % fmt_utc(res.get('clock'), t)) if fmt_utc(res.get('clock'), t) else '', ty, tx))
+    eh = err_help(res)
+    if eh:
+        s.append(''); s.append('ПОЯСНЕННЯ ДО ЗАПИСІВ ERR')
+        for dt, title, cause, where, check in eh:
+            s.append('  через %s с: %s' % (nfc(dt, 2), title)); s.append('    Що означає: ' + cause); s.append('    Де дивитися: ' + where); s.append('    Що перевірити: ' + check)
+        s.append('  Джерела (документація ArduPilot): ' + '; '.join('%s %s' % (n, u) for n, u in ERR_HELP_SRC))
     if res['checks']:
         s.append(''); s.append('РОЗШИРЕНІ ПЕРЕВІРКИ ЗА ДОКУМЕНТАЦІЄЮ ARDUPILOT')
         for c in res['checks']: s.append('  [%s] %s: %s' % (c['status'], c['name'], c['value']))
@@ -1540,6 +1633,11 @@ def build_html_short(res, p):
             h.append('<tr class="%s"><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % ('bad' if src == 'журнал' else '', nfc(dt, 2), fmt_utc(cl, ex['t_a'] + dt), src, e(tx), e(val)))
         h.append('</table>')
         if len(rows) > SHORT_MAX_ROWS: h.append('<p class="gray">Показано %d з %d; решта в повному звіті.</p>' % (SHORT_MAX_ROWS, len(rows)))
+    eh = err_help(res)
+    if eh:
+        h.append('<h2>Що перевірити за записами ERR</h2><table><tr><th style="width:9%">Через, с</th><th style="width:22%">Запис</th><th>Що перевірити</th></tr>')
+        for dt, title, cause, where, check in eh: h.append('<tr><td>%s</td><td>%s</td><td class="gray">%s Дивитися: %s</td></tr>' % (nfc(dt, 2), e(title), e(check[0].upper() + check[1:] + '.'), e(where)))
+        h.append('</table>')
     if chk:
         h.append('<h2>Розширені перевірки</h2><table><tr><th style="width:26%">Перевірка</th><th style="width:11%">Статус</th><th>Значення</th></tr>')
         for name, st, val in chk: h.append('<tr><td>%s</td><td class="st-%s">%s</td><td>%s</td></tr>' % (e(name), st.split()[0], e(st), e(add_utc(val, cl))))
@@ -1564,6 +1662,10 @@ def build_txt_short(res, p):
             u = fmt_utc(cl, ex['t_a'] + dt)
             s.append('  %7s с%s  [%s] %s%s' % (nfc(dt, 2), (' (%s UTC)' % u) if u else '', src, tx, (': ' + val) if val else ''))
         if len(rows) > SHORT_MAX_ROWS: s.append('  Показано %d з %d; решта в повному звіті.' % (SHORT_MAX_ROWS, len(rows)))
+    eh = err_help(res)
+    if eh:
+        s += ['', 'ЩО ПЕРЕВІРИТИ ЗА ЗАПИСАМИ ERR']
+        for dt, title, cause, where, check in eh: s.append('  через %s с: %s. Перевірити: %s. Дивитися: %s' % (nfc(dt, 2), title, check, where))
     if chk:
         s += ['', 'РОЗШИРЕНІ ПЕРЕВІРКИ']
         for name, st, val in chk: s.append('  [%s] %s: %s' % (st, name, val))

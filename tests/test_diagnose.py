@@ -319,3 +319,47 @@ def test_short_mode_same_detector_result_on_real_log(tmp_path):
     assert (full / 'summary.csv').read_text(encoding='utf-8-sig') == (short / 'summary.csv').read_text(encoding='utf-8-sig')
     hs = next(short.glob('*/report.html')).read_text(encoding='utf-8'); hf = next(full.glob('*/report.html')).read_text(encoding='utf-8')
     assert '<svg' not in hs and '<svg' in hf and len(hs) < len(hf) / 8
+
+
+# ---------------------------------------------------------------- пояснення до записів ERR
+def _res_err(err):
+    r = _res_short(abs=[], checks=[], timeline=[]); r['ex'] = {'t_a': 10.0, 't_end': 40.0, 't_f': None, 'err': err}; return r
+
+
+def test_err_help_first_nonzero_per_subsystem_after_arm_in_time_order():
+    r = _res_err([(5.0, 5, 1), (20.0, 5, 1), (21.0, 2, 2), (22.0, 5, 0), (23.0, 29, 1), (24.0, 99, 1), (25.0, 3, 0)])
+    eh = d.err_help(r)
+    titles = [x[1] for x in eh]
+    assert len(eh) == 3                                                    # до АРМ (5 с), код 0 і невідома підсистема 99 не показуються
+    assert titles[0].startswith('Radio Failsafe, код 1') and titles[1].startswith('Radio, код 2') and titles[2].startswith('Vibration Failsafe')
+    assert [round(x[0], 1) for x in eh] == [10.0, 11.0, 13.0]                  # секунди після АРМ
+
+
+def test_err_help_covers_every_subsystem_of_threshold_layer_with_three_parts():
+    for sub in d.THRESH_DEFAULT['err_subsys']:
+        assert sub in d.ERR_HELP, sub
+        cause, where, check = d.ERR_HELP[sub]
+        assert cause and where and check
+
+
+def test_err_help_texts_have_no_dashes():
+    for sub, parts in d.ERR_HELP.items():
+        assert not any('—' in x or '–' in x for x in parts), sub
+
+
+def test_err_help_radio_failsafe_names_parameters_from_documentation():
+    cause, where, check = d.ERR_HELP[5]
+    assert 'FS_THR_ENABLE' in check and 'FS_THR_VALUE' in check and 'FS_OPTIONS' in check and 'MODE' in where
+
+
+def test_err_help_in_full_and_short_reports_without_double_period():
+    r = _res_err([(20.0, 5, 1)]); p = d.load_params(None)
+    short_page = d.build_html_short(r, p); short_txt = d.build_txt_short(r, p)
+    assert 'Що перевірити за записами ERR' in short_page and 'FS_THR_VALUE' in short_page
+    assert 'ЩО ПЕРЕВІРИТИ ЗА ЗАПИСАМИ ERR' in short_txt and '..' not in short_txt
+
+
+def test_err_help_absent_when_no_known_err():
+    r = _res_err([(20.0, 5, 0), (21.0, 99, 1)])
+    assert d.err_help(r) == []
+    assert 'за записами ERR' not in d.build_html_short(r, d.load_params(None))

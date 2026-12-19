@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>Скорочений звіт діагностики</title><style>body{font-family:Arial,Helvetica,sans-serif;max-width:980px;margin:20px auto;padding:0 12px;color:#222}
+h1{font-size:22px}h2{font-size:17px;border-bottom:1px solid #ccc;padding-bottom:3px;margin-top:28px}table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}
+td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top}th{background:#f2f2f2;text-align:left}.bad{background:#fde0dd}.warn{background:#fff3cd}.ok{background:#fff}.gray{color:#666}
+.st-ТРИВОГА{background:#f8c4c0;font-weight:bold}.st-УВАГА{background:#fff3cd;font-weight:bold}.st-норма{background:#d9f0d3}.st-інформація{background:#eef}.st-не{background:#eee;color:#555}
+.box{background:#f7f7f7;border:1px solid #ddd;padding:8px 10px;margin:8px 0;font-size:13px}svg{margin:6px 0}
+.foot{margin-top:36px;border-top:2px solid #ccc;padding-top:6px;font-size:12px;color:#444}.foot h3{font-size:13px;margin:4px 0}.foot table{font-size:12px}.foot td,.foot th{padding:2px 5px}</style></head><body>
+<h1>Скорочений звіт: лише проблеми</h1>
+<p class="gray">Файл: 2022-07-26_06-25-08_RC_Failure.bin<br>Створено: 19.12.2026 21:46, diagnose.py 1.3, режим --short</p>
+<div class="box warn"><b>У журналі є ознаки, що потребують перевірки.</b><br>АРМ на 47,72 с (01:25:09.5 UTC); перше сповіщення статистичного шару на 144,24 с після АРМ; критична подія на 144,24 с після АРМ; випередження 0,0 с.</div>
+<h2>Проблеми за часом</h2><table><tr><th style="width:9%">Через, с</th><th style="width:9%">UTC</th><th style="width:11%">Джерело</th><th>Що не так</th><th style="width:26%">Значення</th></tr>
+<tr class=""><td>0,07</td><td>01:25:09.6</td><td>поріг</td><td>GPS менше 12 супутників (документація ArduPilot: кількість супутників нижче 12 погана)</td><td>10,00 (GPS.NSats[0])</td></tr>
+<tr class=""><td>144,24</td><td>01:27:33.7</td><td>поріг</td><td>Повідомлення автопілота про відмову (Failsafe)</td><td>Radio Failsafe</td></tr>
+<tr class=""><td>144,24</td><td>01:27:33.7</td><td>поріг</td><td>ERR: Radio, код 2</td><td></td></tr>
+<tr class=""><td>144,24</td><td>01:27:33.7</td><td>поріг</td><td>ERR: Radio Failsafe, код 1</td><td></td></tr>
+<tr class=""><td>144,24</td><td>01:27:33.7</td><td>статистика</td><td>ERR.2/2</td><td>значення 1,0000, еталон 0,0000, відхилення 99,0 порога</td></tr>
+<tr class="bad"><td>269,58</td><td>01:29:39.1</td><td>журнал</td><td>MSG: PreArm: Radio failsafe on</td><td></td></tr>
+<tr class="bad"><td>298,32</td><td>01:30:07.8</td><td>журнал</td><td>MSG: Radio Failsafe Cleared</td><td></td></tr>
+</table>
+<h2>Що перевірити за записами ERR</h2><table><tr><th style="width:9%">Через, с</th><th style="width:22%">Запис</th><th>Що перевірити</th></tr>
+<tr><td>144,24</td><td>Radio, код 2 (пізній кадр, немає оновлень приймача 2 с)</td><td class="gray">FS_THR_ENABLE, FS_THR_VALUE, FS_OPTIONS у PARM; стан радіоканалу між передавачем і приймачем. Дивитися: RCIN навколо події; чи за нею йде ERR 5 (Radio Failsafe) і повідомлення MSG про failsafe.</td></tr>
+<tr><td>144,24</td><td>Radio Failsafe, код 1 (спрацювало)</td><td class="gray">FS_THR_ENABLE (1 RTL, 3 Land, 4 SmartRTL або RTL, 5 SmartRTL або Land), FS_THR_VALUE (діапазон 910 до 1100 мкс), FS_OPTIONS (біт 0: у Auto продовжити місію; біт 2: у Guided; біт 3: продовжити посадку). Якщо RCIN.C3 не опустився до FS_THR_VALUE, причина не в значенні газу: початок втрати зв&#x27;язку за каналами RCIN не відновлюється. Дивитися: MSG «Radio Failsafe»; MODE одразу після події (RTL, Land, SmartRTL); RCIN.C3 та інші канали.</td></tr>
+</table>
+<h2>Розширені перевірки</h2><table><tr><th style="width:26%">Перевірка</th><th style="width:11%">Статус</th><th>Значення</th></tr>
+<tr><td>GPS: кількість супутників</td><td class="st-ТРИВОГА">ТРИВОГА</td><td>мінімум 10</td></tr>
+</table>
+<h2>Що перевірити</h2><table><tr><th style="width:22%">Напрям</th><th style="width:12%">Від, с</th><th>Що перевірити</th></tr>
+<tr><td>GPS</td><td>0,07</td><td class="gray">Перевірити антену GPS, екранування й радіозавади.</td></tr>
+<tr><td>радіоканал і наземна станція</td><td>144,24</td><td class="gray">Перевірити радіоканал і налаштування FS_THR_ENABLE, FS_GCS_ENABLE.</td></tr>
+</table>
+<p class="gray">Час у секундах після АРМ (увімкнення моторів). ТРИВОГА: перевищено критичну межу з документації ArduPilot; УВАГА: проміжна зона або подія без числового порога.<br>Це перелік напрямів перевірки й гіпотези, а не встановлена причина. Повний звіт (графіки, нормальні значення, межі застосування) створюється запуском без --short.</p></body></html>
